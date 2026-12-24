@@ -46,7 +46,7 @@ def unary32 : List (String × (Float32 → Float32)) :=
    ("cosh", Float32.crCosh), ("tanh", Float32.crTanh), ("asinh", Float32.crAsinh),
    ("acosh", Float32.crAcosh), ("atanh", Float32.crAtanh), ("asin", Float32.crAsin),
    ("acos", Float32.crAcos), ("atan", Float32.crAtan), ("sin", Float32.crSin),
-   ("cos", Float32.crCos), ("tan", Float32.crTan)]
+   ("cos", Float32.crCos), ("tan", Float32.crTan), ("rsqrt", Float32.crRsqrt)]
 
 def hexVal (s : String) : UInt64 :=
   s.foldl (init := 0) fun n c =>

@@ -23,6 +23,7 @@ public import CRMath.Float32.Log10
 public import CRMath.Float32.Log1p
 public import CRMath.Float32.Log2
 public import CRMath.Float32.Pow
+public import CRMath.Float32.Rsqrt
 public import CRMath.Float32.Sin
 public import CRMath.Float32.Sinh
 public import CRMath.Float32.Tan

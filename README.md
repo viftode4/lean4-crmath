@@ -31,10 +31,12 @@ specially in C (`hypot ±∞ sNaN` is NaN there) sees a quiet NaN here.
 | `crAtan2` | ✓ | ✓ |
 | `crSin`, `crCos`, `crTan` | ✓ | ✓ |
 | `crPow` | ✓ | ✓ |
+| `crRsqrt` | | ✓ |
 
-These are the 20 functions that core has for each type, plus `crExpm1`, `crLog1p` and `crHypot`: 46
-of CORE-MATH's 83 `binary32` and `binary64` functions. Ports of the others (`exp10`, `exp2m1`,
-`log2p1`, `sinpi`, `erf`, `lgamma`, `tgamma`, `rsqrt` and so on) are listed in
+These are the 20 functions that core has for each type, plus `crExpm1`, `crLog1p` and `crHypot`, and
+`crRsqrt` for `Float32` only (CORE-MATH has no `binary64` version): 47 of CORE-MATH's 83 `binary32`
+and `binary64` functions. Ports of the others (`exp10`, `exp2m1`, `log2p1`, `sinpi`, `erf`,
+`lgamma`, `tgamma` and so on) are listed in
 [issue #16](https://github.com/fgdorais/lean4-crmath/issues/16).
 
 This is a cell of the Batteries Cell Network: it is kept compatible with

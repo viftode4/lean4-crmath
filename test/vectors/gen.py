@@ -193,6 +193,13 @@ def sp_atan(x, w):
     if math.isinf(x): return pi_over(2, w, 1 if x > 0 else -1)
     if x == 0: return val(x, w)
 
+def sp_rsqrt(x, w):
+    if x == 0: return val(math.copysign(math.inf, x), w, 0x08)
+    if x < 0: return nan(w)
+    if math.isinf(x): return val(0.0, w)
+
+def exact_rsqrt(x, c): return c != 0 and 1 / (c * c) == Fraction(x)
+
 def sp_cbrt(x, w):
     if math.isinf(x) or x == 0: return val(x, w)
 
@@ -290,7 +297,10 @@ UNARY = {
     'sin': (unary('sin', mpmath.sin, sp_trig(None)), (-1e3, 1e3)),
     'cos': (unary('cos', mpmath.cos, sp_trig(1.0)), (-1e3, 1e3)),
     'tan': (unary('tan', mpmath.tan, sp_trig(None)), (-1e3, 1e3)),
+    # Float32 only: CORE-MATH has no binary64 rsqrt, so there is no binary64 vector file.
+    'rsqrt': (unary('rsqrt', lambda x: 1 / mpmath.sqrt(x), sp_rsqrt, exact_rsqrt), (0, 1e3)),
 }
+FLOAT32_ONLY = {'rsqrt'}
 BINARY = {'atan2': atan2, 'hypot': hypot, 'pow': pow_}
 
 def parse(t, w):
@@ -372,7 +382,8 @@ def job(args):
     if name in UNARY:
         g, (lo, hi) = UNARY[name]
         xs = special_inputs(w, lo, hi)
-        xs += [r[0] for r in hard_cases(wc_path(src, name, w), w, 1, 1000)]
+        wp = wc_path(src, name, w)
+        if os.path.exists(wp): xs += [r[0] for r in hard_cases(wp, w, 1, 1000)]
         xs += random_inputs(w, lo, hi, 4000, rng)
         for x in xs:
             try:
@@ -397,6 +408,7 @@ def job(args):
 if __name__ == '__main__':
     src = sys.argv[1]
     names = sys.argv[2:] or list(UNARY) + list(BINARY)
-    jobs = [(src, n, w) for n in names for w in (64, 32)]
+    jobs = [(src, n, w) for n in names for w in (64, 32)
+            if not (w == 64 and n in FLOAT32_ONLY)]
     with multiprocessing.Pool() as pool:
         for msg in pool.imap_unordered(job, jobs): print(msg, flush=True)

@@ -7,8 +7,11 @@ CM = core-math
 UNARY = expm1 log1p exp exp2 log log2 log10 cbrt sinh cosh tanh asinh acosh atanh asin acos atan \
   sin cos tan
 BINARY = hypot atan2 pow
+# Float32 only: CORE-MATH has no binary64 version, so only hash32-% is built.
+F32ONLY = rsqrt
 
-all: $(UNARY:%=ref64-%) $(UNARY:%=hash32-%) $(BINARY:%=ref64-%) $(BINARY:%=ref32-%)
+all: $(UNARY:%=ref64-%) $(UNARY:%=hash32-%) $(BINARY:%=ref64-%) $(BINARY:%=ref32-%) \
+  $(F32ONLY:%=hash32-%)
 
 ref64-%: ref64.c $(CM)/binary64/%/*.c
 	$(CC) $(CFLAGS) -DFN=cr_$* -o $@ ref64.c $(CM)/binary64/$*/$*.c -lm

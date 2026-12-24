@@ -13,7 +13,7 @@ set -euo pipefail
 JOBS=${JOBS:-$(nproc)}
 FUNCS=("$@")
 [ ${#FUNCS[@]} -eq 0 ] && FUNCS=(expm1 log1p hypot exp exp2 log log2 log10 cbrt
-  sinh cosh tanh asinh acosh atanh asin acos atan atan2 sin cos tan pow)
+  sinh cosh tanh asinh acosh atanh asin acos atan atan2 sin cos tan pow rsqrt)
 lake build crmath-check
 make -s -C native
 CHECK=.lake/build/bin/crmath-check
@@ -64,6 +64,22 @@ range_of() {
   esac
 }
 
+exhaustive32() {
+  f=$1
+  echo "Float32: all 2^32 inputs ($JOBS jobs)"
+  per=$(( (4096 + JOBS - 1) / JOBS ))
+  for ((k = 0; k < JOBS; k++)); do
+    a=$((k * per)); b=$(( (k + 1) * per < 4096 ? (k + 1) * per : 4096 ))
+    $CHECK hash32 $f $a $b > "$TMP/l32.$k" &
+    native/hash32-$f $a $b > "$TMP/c32.$k" &
+  done
+  wait
+  for ((k = 0; k < JOBS; k++)); do cat "$TMP/l32.$k"; done > "$TMP/l32"
+  for ((k = 0; k < JOBS; k++)); do cat "$TMP/c32.$k"; done > "$TMP/c32"
+  if cmp -s "$TMP/l32" "$TMP/c32"; then echo "all 2^32 inputs identical"
+  else echo "MISMATCH in blocks:"; diff "$TMP/l32" "$TMP/c32" | grep '^<' | head; exit 1; fi
+}
+
 for f in "${FUNCS[@]}"; do
   echo "== $f"
   for w in 64 32; do
@@ -73,24 +89,16 @@ for f in "${FUNCS[@]}"; do
       if [ $w = 64 ]; then $CHECK vec $f "$TMP/v"; else $CHECK vec32 $f "$TMP/v"; fi
     fi
   done
-  if [ "$f" != hypot ] && [ "$f" != atan2 ] && [ "$f" != pow ]; then
+  if [ ! -d native/core-math/binary64/$f ]; then
+    echo "Float32 only (no binary64 CORE-MATH version)"
+    exhaustive32 $f
+  elif [ "$f" != hypot ] && [ "$f" != atan2 ] && [ "$f" != pow ]; then
     echo "Float: hard cases + random inputs"
     python3 scripts/gen_inputs64.py native/core-math/binary64/$f/$f.wc $(range_of $f) > "$TMP/in"
     native/ref64-$f < "$TMP/in" > "$TMP/c"
     $CHECK bits $f < "$TMP/in" > "$TMP/l"
     compare 64 "$TMP/in" "$TMP/c" "$TMP/l"
-    echo "Float32: all 2^32 inputs ($JOBS jobs)"
-    per=$(( (4096 + JOBS - 1) / JOBS ))
-    for ((k = 0; k < JOBS; k++)); do
-      a=$((k * per)); b=$(( (k + 1) * per < 4096 ? (k + 1) * per : 4096 ))
-      $CHECK hash32 $f $a $b > "$TMP/l32.$k" &
-      native/hash32-$f $a $b > "$TMP/c32.$k" &
-    done
-    wait
-    for ((k = 0; k < JOBS; k++)); do cat "$TMP/l32.$k"; done > "$TMP/l32"
-    for ((k = 0; k < JOBS; k++)); do cat "$TMP/c32.$k"; done > "$TMP/c32"
-    if cmp -s "$TMP/l32" "$TMP/c32"; then echo "all 2^32 inputs identical"
-    else echo "MISMATCH in blocks:"; diff "$TMP/l32" "$TMP/c32" | grep '^<' | head; exit 1; fi
+    exhaustive32 $f
   else
     echo "Float: hard cases + random pairs"
     if [ "$f" = pow ]; then
